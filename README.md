@@ -71,6 +71,16 @@ uv run tabgroups render tabgroups/tabgroups.json --format md > tabs.md
 Takes the same `--format`, plus `--out-dir` (defaults to the JSON's own folder).
 Works on `classify` output too.
 
+## Browse it locally
+
+```bash
+uv run tabgroups serve tabgroups/tabgroups.json       # http://127.0.0.1:8889
+uv run tabgroups serve tabgroups/tabgroups.json -p 9000
+```
+
+Listens on localhost only, and re-reads the JSON on every request — edit the
+file, reload the page.
+
 ## Classify by topic (LLM)
 
 "Read later" groups are often just time-ordered dumps. `tabgroups classify`

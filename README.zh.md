@@ -70,6 +70,15 @@ uv run tabgroups render tabgroups/tabgroups.json --format md > tabs.md
 `--format` 与导出相同，另有 `--out-dir`（默认为 JSON 所在目录）。`classify`
 的输出同样可以喂给它。
 
+## 在浏览器里看
+
+```bash
+uv run tabgroups serve tabgroups/tabgroups.json       # http://127.0.0.1:8889
+uv run tabgroups serve tabgroups/tabgroups.json -p 9000
+```
+
+只监听本机，且每次请求都重新读一遍 JSON——改完文件刷新页面即可。
+
 ## 按主题分类（LLM）
 
 「稍后读」分组往往只是按时间堆叠的标签。`tabgroups classify` 用 LLM 把导出
