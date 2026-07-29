@@ -7,8 +7,8 @@ from dataclasses import dataclass
 class Rate:
     """Two outcome counters and the share that went well.
 
-    `good`/`bad` are deliberately neutral so the same accounting serves both
-    cache hits/misses and LLM call successes/failures.
+    `good`/`bad` are neutral so the same accounting serves both cache
+    hits/misses and LLM call successes/failures.
     """
 
     good: int = 0

@@ -64,7 +64,7 @@ def load_settings(config_path: Path) -> LLMSettings:
     try:
         # ty treats the no-default fields as required constructor args; it can't
         # see that pydantic-settings fills them from env/TOML, so the no-arg call
-        # is flagged. Correct at runtime — ignore just this rule.
+        # is flagged. Correct at runtime.
         return _Configured()  # ty: ignore[missing-argument]  # pyright: ignore[reportCallIssue]
     except Exception as e:  # missing base_url/api_key/model surface here
         err.print(

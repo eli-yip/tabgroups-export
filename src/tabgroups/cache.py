@@ -2,17 +2,15 @@
 
 The model's answer for one tab is a pure function of what it sees — the topic
 list plus that tab's title and domain — so we cache it keyed by exactly that.
-The key deliberately excludes the tab's positional `id` and its `url`: `id` is
-reassigned per export (so including it would miss across exports), and `url`
-never reaches the model. This is what lets a tab shared between two different
-exports hit the cache, as long as the same topics are applied.
+The key excludes the tab's positional `id`, which is reassigned per export, so a
+tab shared between two exports still hits as long as the same topics apply.
 
 Storage is a `diskcache.Cache` (SQLite-backed). The directory depends on how the
 tool is run — see `resolve_cache_dir`.
 
-Integrity is unaffected: cached values are only `tab -> topic name`. URLs are
-restored from the original export by id and re-checked by `_assert_urls_preserved`
-after the cache is consulted, so a cache can never corrupt or drop a link.
+Cached values are only `tab -> topic name`; URLs are restored from the original
+export by id and re-checked by `_assert_urls_preserved` after the cache is
+consulted, so a cache can never corrupt or drop a link.
 """
 
 import hashlib
@@ -76,8 +74,7 @@ class ModelCache:
 
     def __len__(self) -> int:
         # diskcache ships no type stubs, so a strict checker can't see Cache's
-        # __len__; it exists at runtime. Ignore just this, as the codebase already
-        # does for other stub gaps.
+        # __len__; it exists at runtime.
         return len(self._cache)  # pyright: ignore[reportArgumentType]
 
     def clear(self) -> int:

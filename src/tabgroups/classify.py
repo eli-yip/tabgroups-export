@@ -85,8 +85,8 @@ _ARCHIVE_MARKERS = ("/api/v1/archive/",)
 # single slash ("https:/host"), others leave the normal "https://".
 _SCHEME_SEP = re.compile(r"(https?):/+")
 
-# Fixed knobs — deliberately NOT user config. config.toml only carries the three
-# credentials (base_url / api_key / model); these are sensible constants.
+# Fixed knobs; config.toml carries only the three credentials (base_url /
+# api_key / model).
 _PROVIDER = "openai"  # any-llm provider for the OpenAI-compatible endpoint
 _TEMPERATURE = 0.0  # deterministic classification
 _BATCH_SIZE = 30  # tabs per classification request
@@ -186,10 +186,9 @@ def _strip_json(text: str) -> str:
 
 
 # Per-process memory of whether the endpoint honors native structured output.
-# None = unknown (probe it), True = confirmed, False = unsupported (skip it).
-# Set the first time we learn the answer so an unsupported endpoint costs one
-# request per call instead of two (a doomed schema attempt + the fallback) on
-# every call and every retry.
+# None = unknown (probe it), True = confirmed, False = unsupported (skip it), so
+# an unsupported endpoint costs one request per call rather than a doomed schema
+# attempt plus the fallback.
 _schema_supported: bool | None = None
 
 
@@ -288,8 +287,7 @@ async def discover_topics(
     """Propose topics; returns (topics, cache_hit). The whole call is cached by a
     fingerprint of every entry's (title, domain)."""
     entries = list(entries)
-    # Always derivable (a cheap hash of every entry's title+domain); only its
-    # use is gated on the cache, so each call site needs a single guard.
+    # A cheap hash of every entry's title+domain; only its use is cache-gated.
     key = discover_key(
         prompt=_DISCOVER_SYS,
         model=settings.model,
@@ -490,9 +488,8 @@ def build_document(
     """Shape results into the exporter's {groups:[{name,color,tabs}]} document,
     grouped by topic, so the existing renderers can be reused as-is.
 
-    Tabs are bucketed in original entry order (not assignments' dict order), so
-    the rendered output is identical regardless of how many assignments came from
-    the cache versus a fresh model call."""
+    Tabs are bucketed in original entry order, not assignments' dict order, so
+    the same input always renders the same way."""
     buckets: dict[str, list[Entry]] = {t.name: [] for t in topics}
     buckets[UNCLASSIFIED] = []
     for e in entries:
