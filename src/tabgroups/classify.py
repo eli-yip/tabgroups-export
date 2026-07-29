@@ -530,11 +530,7 @@ def build_document(
                 ],
             }
         )
-    return {
-        "group_count": len(groups),
-        "tab_count": sum(len(g["tabs"]) for g in groups),
-        "groups": groups,
-    }
+    return {"groups": groups}
 
 
 def _assert_urls_preserved(

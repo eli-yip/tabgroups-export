@@ -43,6 +43,7 @@ from .render import (
     Format,
     Group,
     Tab,
+    _counts,
     _title,
     emit,
 )
@@ -270,12 +271,7 @@ def parse(data) -> Document:
     result.sort(
         key=lambda g: min((t.get("window") or 0) for t in g["tabs"]) if g["tabs"] else 0
     )
-    return {
-        "version": version,
-        "group_count": len(result),
-        "tab_count": sum(len(g["tabs"]) for g in result),
-        "groups": result,
-    }
+    return {"version": version, "groups": result}
 
 
 # ---------- CLI ----------
@@ -330,7 +326,7 @@ def load_session(
 
 def print_summary(d: Document, session_path: Path) -> None:
     table = Table(
-        title=f"{_title(d)} — {d['group_count']} groups, {d['tab_count']} tabs",
+        title=f"{_title(d)} — {_counts(d)}",
         title_style="bold",
         header_style="bold",
         border_style="grey39",

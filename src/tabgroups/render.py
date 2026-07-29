@@ -37,11 +37,10 @@ class Group(TypedDict):
 
 
 class Document(TypedDict):
-    """A whole export/classification: groups plus their roll-up counts. `version`
-    (SNSS file version) and `browser` are set by the exporter only."""
+    """A whole export/classification: just its groups — the group/tab counts are
+    derived on demand by `_counts`, never stored. `version` (SNSS file version)
+    and `browser` are set by the exporter only."""
 
-    group_count: int
-    tab_count: int
     groups: list[Group]
     version: NotRequired[int]
     browser: NotRequired[str]
@@ -105,8 +104,15 @@ def _title(d: Document) -> str:
     return f"{b.capitalize()} Tab Groups" if b else "Tab Groups"
 
 
+def _counts(d: Document) -> str:
+    """The "N groups, M tabs" roll-up, counted from `groups` every time so a
+    hand-edited document can't carry stale totals."""
+    tabs = sum(len(g["tabs"]) for g in d["groups"])
+    return f"{len(d['groups'])} groups, {tabs} tabs"
+
+
 def render_md(d: Document) -> str:
-    out = [f"# {_title(d)} — {d['group_count']} groups, {d['tab_count']} tabs\n"]
+    out = [f"# {_title(d)} — {_counts(d)}\n"]
     for i, g in enumerate(d["groups"], 1):
         name = g["name"] or "(untitled)"
         out.append(f"## {i}. {name}  `[{g['color']}]`  · {len(g['tabs'])} tabs\n")
@@ -126,7 +132,7 @@ def render_html(d: Document) -> str:
         ".chip{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:.4em;vertical-align:middle}",
         "ul{padding-left:1.2rem}a{text-decoration:none;color:#1a56db}a:hover{text-decoration:underline}",
         ".count{color:#888;font-weight:normal;font-size:.85em}</style></head><body>",
-        f"<h1>{_title(d)} — {d['group_count']} groups, {d['tab_count']} tabs</h1>",
+        f"<h1>{_title(d)} — {_counts(d)}</h1>",
     ]
     for i, g in enumerate(d["groups"], 1):
         name = html.escape(g["name"] or "(untitled)")
@@ -154,8 +160,7 @@ def render_csv(d: Document, fh: TextIO) -> None:
 
 def render_tree(d: Document, console: Console) -> None:
     root = Tree(
-        Text(_title(d), style="bold")
-        + Text(f" — {d['group_count']} groups, {d['tab_count']} tabs", style="grey50")
+        Text(_title(d), style="bold") + Text(f" — {_counts(d)}", style="grey50")
     )
     for i, g in enumerate(d["groups"], 1):
         style = RICH_STYLE.get(g["color"], "white")
