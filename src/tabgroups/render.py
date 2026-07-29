@@ -2,28 +2,35 @@
 
 A document is the structure the export parser produces and `classify` reuses;
 its shape is the `Document` / `Group` / `Tab` TypedDicts below. These renderers
-are shared by both the `export` and `classify` subcommands.
+are shared by the `export`, `classify` and `render` subcommands; the last one
+lives here too, since it is nothing but "read a document back and emit it".
 """
 
 import csv
 import html
 import json
 import sys
+import tempfile
 from enum import StrEnum
 from pathlib import Path
-from typing import NotRequired, TextIO, TypedDict
+from typing import IO, Annotated, NotRequired, TypedDict
 
+import typer
+from pydantic import TypeAdapter, ValidationError
 from rich.console import Console
 from rich.text import Text
 from rich.tree import Tree
 
+err = Console(stderr=True)
+
 
 class Tab(TypedDict):
-    """One saved tab: its title, URL, and originating window (None when unknown)."""
+    """One saved tab: its title, URL, and originating window. Only the exporter
+    knows the window; nothing renders it, so it may be absent or null."""
 
     title: str
     url: str
-    window: int | None
+    window: NotRequired[int | None]
 
 
 class Group(TypedDict):
@@ -44,6 +51,11 @@ class Document(TypedDict):
     groups: list[Group]
     version: NotRequired[int]
     browser: NotRequired[str]
+
+
+# Validator for documents read back off disk (see `load_document`); documents
+# built in-process by `export` / `classify` are already typed and skip it.
+_DOCUMENT = TypeAdapter(Document)
 
 
 class Format(StrEnum):
@@ -150,7 +162,7 @@ def render_html(d: Document) -> str:
     return "".join(parts)
 
 
-def render_csv(d: Document, fh: TextIO) -> None:
+def render_csv(d: Document, fh: IO[str]) -> None:
     w = csv.writer(fh)
     w.writerow(["group", "color", "title", "url"])
     for g in d["groups"]:
@@ -186,7 +198,7 @@ def render_tree(d: Document, console: Console) -> None:
 _FILE_FORMATS = (Format.md, Format.json, Format.html, Format.csv)
 
 
-def render_to(d: Document, fmt: Format, fh: TextIO) -> None:
+def render_to(d: Document, fmt: Format, fh: IO[str]) -> None:
     """Render `d` to a text stream in one concrete format (md/html/json/csv).
     `tree` and `all` are not single-stream formats and are rejected."""
     match fmt:
@@ -203,13 +215,30 @@ def render_to(d: Document, fmt: Format, fh: TextIO) -> None:
 
 
 def write_all_formats(d: Document, out_dir: Path, stem: str) -> None:
-    """Write `d` as `<stem>.md/.json/.html/.csv` into out_dir (created if needed)."""
+    """Write `d` as `<stem>.md/.json/.html/.csv` into out_dir (created if needed).
+
+    Each file is rendered to a freshly created sibling temp file and renamed
+    over its destination, so a failed render can never leave a half-written one
+    behind — `render` writes the very JSON it just read, and that copy may be
+    the only one left of a session whose tabs are already closed."""
     out_dir.mkdir(parents=True, exist_ok=True)
     for fmt in _FILE_FORMATS:
-        with (out_dir / f"{stem}.{fmt.value}").open(
-            "w", encoding="utf-8", newline=""
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            newline="",
+            dir=out_dir,
+            prefix=f".{stem}.",
+            suffix=f".{fmt.value}",
+            delete=False,
         ) as fh:
-            render_to(d, fmt, fh)
+            tmp = Path(fh.name)
+            try:
+                render_to(d, fmt, fh)
+            except BaseException:
+                tmp.unlink(missing_ok=True)
+                raise
+        tmp.replace(out_dir / f"{stem}.{fmt.value}")
 
 
 def emit(d: Document, fmt: Format, out_dir: Path, stem: str, err: Console) -> None:
@@ -227,3 +256,56 @@ def emit(d: Document, fmt: Format, out_dir: Path, stem: str, err: Console) -> No
             )
         case _:
             render_to(d, fmt, sys.stdout)
+
+
+def load_document(path: Path) -> Document:
+    """Read a document back from an export/classify JSON file.
+
+    The file is expected to be hand-edited, so it gets validated against the
+    `Document` shape up front: the renderers index group/tab keys directly, and
+    a typo should be a one-line message, not a traceback halfway through a
+    render."""
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        err.print(f"[red]error:[/] cannot read {path}: {e}")
+        raise typer.Exit(1) from e
+    try:
+        return _DOCUMENT.validate_python(raw)
+    except ValidationError as e:
+        err.print(f"[red]error:[/] {path} is not a tab-groups document:")
+        for detail in e.errors()[:5]:
+            err.print(
+                f"  {'.'.join(map(str, detail['loc'])) or '(root)'}: {detail['msg']}"
+            )
+        raise typer.Exit(1) from e
+
+
+def render_json(
+    json_file: Annotated[
+        Path,
+        typer.Argument(
+            exists=True,
+            dir_okay=False,
+            help="A tabgroups.json written by `export` or `classify apply`.",
+        ),
+    ],
+    fmt: Annotated[
+        Format,
+        typer.Option("--format", "-f", help="Output format; 'all' writes files."),
+    ] = Format.all,
+    out_dir: Annotated[
+        Path | None,
+        typer.Option(help="Output directory when --format all [default: alongside]."),
+    ] = None,
+) -> None:
+    """Re-render an already-exported tab-groups JSON into the other formats.
+
+    Useful once the tabs are closed and the browser session is gone: the JSON is
+    the durable copy, so edit it by hand and refresh the md/html/csv beside it.
+    With --format all and the default --out-dir this rewrites the input JSON too,
+    with identical content.
+    """
+    emit(
+        load_document(json_file), fmt, out_dir or json_file.parent, json_file.stem, err
+    )

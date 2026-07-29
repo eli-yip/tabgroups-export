@@ -53,6 +53,22 @@ uv run tabgroups export --out-dir ~/Desktop/export
 
 `all` 会向输出目录写入四个文件；单一格式则打印到标准输出。
 
+## 重新渲染已有导出
+
+JSON 是长期保存的那一份。标签页关掉之后，直接改 JSON，再从它刷新其余格式，
+不需要浏览器参与。
+
+```bash
+# 刷新 JSON 所在目录下的四个文件
+uv run tabgroups render tabgroups/tabgroups.json
+
+# 或者只输出一种格式到标准输出
+uv run tabgroups render tabgroups/tabgroups.json --format md > tabs.md
+```
+
+`--format` 与导出相同，另有 `--out-dir`（默认为 JSON 所在目录）。`classify`
+的输出同样可以喂给它。
+
 ## 按主题分类（LLM）
 
 「稍后读」分组往往只是按时间堆叠的标签。`tabgroups classify` 用 LLM 把导出

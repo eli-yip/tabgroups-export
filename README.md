@@ -54,6 +54,22 @@ uv run tabgroups export --out-dir ~/Desktop/export
 
 `all` writes four files to the output folder; any single format prints to stdout.
 
+## Re-render an export
+
+The JSON is the durable copy. Once the tabs are closed, edit it by hand and
+refresh the other formats from it — no browser involved.
+
+```bash
+# refresh all four files in the JSON's own folder
+uv run tabgroups render tabgroups/tabgroups.json
+
+# or one format to stdout
+uv run tabgroups render tabgroups/tabgroups.json --format md > tabs.md
+```
+
+Takes the same `--format`, plus `--out-dir` (defaults to the JSON's own folder).
+Works on `classify` output too.
+
 ## Classify by topic (LLM)
 
 "Read later" groups are often just time-ordered dumps. `tabgroups classify`
