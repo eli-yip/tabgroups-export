@@ -57,6 +57,10 @@ CMD_TAB_CLOSED = 16
 CMD_SET_TAB_GROUP = 25
 CMD_SET_TAB_GROUP_METADATA2 = 27
 
+# The group token Chromium writes for a tab that belongs to no group. It has no
+# metadata command, so it renders as an untitled grey group.
+NO_GROUP = (0, 0)
+
 
 if sys.platform == "darwin":
     _PLAT = "mac"
@@ -189,7 +193,7 @@ def read_commands(data):
     return version, cmds
 
 
-def parse(data) -> Document:
+def parse(data, *, skip_ungrouped: bool = False) -> Document:
     version, cmds = read_commands(data)
     gmeta = {}  # token -> (title, color)
     tab_group = {}  # tab_id -> token
@@ -244,7 +248,7 @@ def parse(data) -> Document:
 
     groups_by_token = defaultdict(list)
     for tid, tok in tab_group.items():
-        if tid in closed:
+        if tid in closed or (skip_ungrouped and tok == NO_GROUP):
             continue
         groups_by_token[tok].append(tid)
 
@@ -368,11 +372,18 @@ def export(
     out_dir: Annotated[
         Path, typer.Option(help="Output directory when --format all.")
     ] = Path("tabgroups"),
+    skip_ungrouped: Annotated[
+        bool,
+        typer.Option(
+            "--skip-ungrouped",
+            help="Drop tabs that belong to no group (exported as one untitled group).",
+        ),
+    ] = False,
 ) -> None:
     """Export tab groups from a Chromium browser's on-disk session file."""
     session_path, data = load_session(browser, profile, session)
     try:
-        d = parse(data)
+        d = parse(data, skip_ungrouped=skip_ungrouped)
     except ValueError as e:
         err.print(f"[red]error:[/] {e}")
         raise typer.Exit(1) from e

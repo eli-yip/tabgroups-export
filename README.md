@@ -51,6 +51,7 @@ uv run tabgroups export --out-dir ~/Desktop/export
 | `--format`, `-f` | `all` | `tree` · `md` · `json` · `html` · `csv` · `all` |
 | `--session` | newest | path to a specific `Session_*` file |
 | `--out-dir` | `tabgroups` | output folder for `--format all` |
+| `--skip-ungrouped` | off | drop tabs that belong to no group |
 
 `all` writes four files to the output folder; any single format prints to stdout.
 

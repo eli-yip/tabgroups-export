@@ -50,6 +50,7 @@ uv run tabgroups export --out-dir ~/Desktop/export
 | `--format`、`-f` | `all` | `tree` · `md` · `json` · `html` · `csv` · `all` |
 | `--session` | 最新 | 指定某个 `Session_*` 文件的路径 |
 | `--out-dir` | `tabgroups` | `--format all` 时的输出目录 |
+| `--skip-ungrouped` | 关 | 丢掉不属于任何分组的标签页 |
 
 `all` 会向输出目录写入四个文件；单一格式则打印到标准输出。
 
