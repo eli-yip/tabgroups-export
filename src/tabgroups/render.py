@@ -192,11 +192,14 @@ document.addEventListener('change', async (e) => {
 
 
 def render_html(d: Document) -> str:
+    # `_title` carries the document's `browser` field, which is as
+    # hand-editable as the group names and URLs escaped further down.
+    title = html.escape(_title(d))
     parts = [
         "<!DOCTYPE html><html><head><meta charset='utf-8'>",
         "<meta name='viewport' content='width=device-width,initial-scale=1'>",
-        f"<title>{_title(d)}</title><style>{_HTML_CSS}</style></head><body>",
-        f"<h1>{_title(d)} — {_counts(d)}</h1>",
+        f"<title>{title}</title><style>{_HTML_CSS}</style></head><body>",
+        f"<h1>{title} — {_counts(d)}</h1>",
     ]
     for i, g in enumerate(d["groups"], 1):
         name = html.escape(g["name"] or "(untitled)")
