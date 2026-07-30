@@ -205,7 +205,7 @@ def render_html(d: Document) -> str:
         done = sum(1 for t in tabs if t.get("read"))
         parts.append(
             f"<details open><summary><span class='chip' style='background:{col}'></span>"
-            f"{i}. {name} <span class='count'>[{g['color']}] · "
+            f"{i}. {name} <span class='count'>[{html.escape(g['color'])}] · "
             f"<span class='done'>{done}</span>/{len(tabs)} read</span></summary><ul>"
         )
         for j, t in enumerate(tabs):

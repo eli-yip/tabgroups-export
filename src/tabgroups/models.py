@@ -36,3 +36,4 @@ class Entry(BaseModel):
     title: str
     url: str
     domain: str
+    read: bool = False

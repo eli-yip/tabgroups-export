@@ -59,6 +59,7 @@ from .render import (
     Document,
     Format,
     Group,
+    Tab,
     emit,
 )
 from .stats import Rate
@@ -166,6 +167,7 @@ def load_entries(export_json: Path, *, unwrap: bool = True) -> LoadedEntries:
                 title=title,
                 url=url,
                 domain=main_domain(url, unwrap=unwrap),
+                read=bool(tab.get("read")),
             )
             (noise if _is_noise(title, url) else classifiable).append(entry)
     return LoadedEntries(classifiable, noise, duplicates)
@@ -479,6 +481,12 @@ async def classify_entries(
 # ---------- assemble + render ----------
 
 
+def _as_tab(e: Entry) -> Tab:
+    """The rendered tab for an entry. Read state is carried across so
+    re-classifying an export doesn't reset what you have already read."""
+    return {"title": e.title, "url": e.url, "window": None, "read": e.read}
+
+
 def build_document(
     entries: list[Entry],
     noise: list[Entry],
@@ -512,9 +520,7 @@ def build_document(
             {
                 "name": name,
                 "color": color,
-                "tabs": [
-                    {"title": e.title, "url": e.url, "window": None} for e in tabs
-                ],
+                "tabs": [_as_tab(e) for e in tabs],
             }
         )
     if noise:
@@ -522,9 +528,7 @@ def build_document(
             {
                 "name": NOISE,
                 "color": "grey",
-                "tabs": [
-                    {"title": e.title, "url": e.url, "window": None} for e in noise
-                ],
+                "tabs": [_as_tab(e) for e in noise],
             }
         )
     return {"groups": groups}
