@@ -27,7 +27,6 @@ Config (any-llm, OpenAI-compatible endpoint) comes from a TOML file and/or
 """
 
 import asyncio
-import json
 import re
 import tomllib
 from collections.abc import Iterable
@@ -61,6 +60,7 @@ from .render import (
     Group,
     Tab,
     emit,
+    load_document,
 )
 from .stats import Rate
 
@@ -144,30 +144,26 @@ def load_entries(export_json: Path, *, unwrap: bool = True) -> LoadedEntries:
     Ids are assigned in first-seen order over the kept tabs, so the same input
     yields the same ids every run.
     """
-    try:
-        d = json.loads(export_json.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as e:
-        err.print(f"[red]error:[/] cannot read export JSON {export_json}: {e}")
-        raise typer.Exit(1) from e
+    d = load_document(export_json)
 
     seen: set[str] = set()
     classifiable: list[Entry] = []
     noise: list[Entry] = []
     duplicates = 0
-    for group in d.get("groups", []):
-        for tab in group.get("tabs", []):
-            url = tab.get("url", "")
+    for group in d["groups"]:
+        for tab in group["tabs"]:
+            url = tab["url"]
             if url in seen:
                 duplicates += 1  # same URL as an earlier tab — drop it
                 continue
             seen.add(url)
-            title = (tab.get("title") or "").strip()
+            title = tab["title"].strip()
             entry = Entry(
                 id=len(classifiable) + len(noise),
                 title=title,
                 url=url,
                 domain=main_domain(url, unwrap=unwrap),
-                read=bool(tab.get("read")),
+                read=tab.get("read", False),
             )
             (noise if _is_noise(title, url) else classifiable).append(entry)
     return LoadedEntries(classifiable, noise, duplicates)
