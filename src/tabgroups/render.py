@@ -26,11 +26,13 @@ err = Console(stderr=True)
 
 class Tab(TypedDict):
     """One saved tab: its title, URL, and originating window. Only the exporter
-    knows the window, so it may be absent or null."""
+    knows the window, so it may be absent or null. `read` is the reading state
+    toggled by `serve`; absent means unread (see `migrate_read`)."""
 
     title: str
     url: str
     window: NotRequired[int | None]
+    read: NotRequired[bool]
 
 
 class Group(TypedDict):
@@ -127,7 +129,8 @@ def render_md(d: Document) -> str:
         out.append(f"## {i}. {name}  `[{g['color']}]`  · {len(g['tabs'])} tabs\n")
         for t in g["tabs"]:
             title = t["title"] or "(no title)"
-            out.append(f"- [{title}]({t['url']})")
+            box = "x" if t.get("read") else " "
+            out.append(f"- [{box}] [{title}]({t['url']})")
         out.append("")
     return "\n".join(out)
 
