@@ -262,7 +262,14 @@ def parse(data, *, skip_ungrouped: bool = False) -> Document:
             if cn is None:
                 continue
             url, ttl = cn
-            tabs.append({"title": ttl.strip(), "url": url, "window": tab_window.get(t)})
+            tabs.append(
+                {
+                    "title": ttl.strip(),
+                    "url": url,
+                    "window": tab_window.get(t),
+                    "read": False,
+                }
+            )
         result.append(
             {
                 "name": title.strip(),
