@@ -166,10 +166,7 @@ const reason = async (r) => {
   const body = (await r.text()).slice(0, 200);
   try { return JSON.parse(body).detail || body; } catch { return body || r.status; }
 };
-document.addEventListener('change', async (e) => {
-  const box = e.target;
-  if (box.tagName !== 'INPUT') return;
-  paint(box);
+const save = async (box, read) => {
   const status = document.getElementById('status');
   try {
     const r = await fetch('read', {
@@ -177,16 +174,28 @@ document.addEventListener('change', async (e) => {
       headers: {'content-type': 'application/json'},
       body: JSON.stringify({
         group: +box.dataset.g, tab: +box.dataset.t,
-        url: box.dataset.url, read: box.checked,
+        url: box.dataset.url, read: read,
       }),
     });
     if (!r.ok) throw new Error(await reason(r));
     status.textContent = '';
   } catch (err) {
-    box.checked = !box.checked;
-    paint(box);
+    // Only roll back if no later click has already moved this box on.
+    if (box.checked === read) { box.checked = !read; paint(box); }
     status.textContent = 'not saved — ' + err.message;
   }
+};
+// One write at a time, in click order. The server rewrites the whole document
+// per toggle, so overlapping requests could otherwise land out of order and
+// leave the file on an earlier state than the page shows. `save` never
+// rejects, so a failure doesn't break the chain.
+let queue = Promise.resolve();
+document.addEventListener('change', (e) => {
+  const box = e.target;
+  if (box.tagName !== 'INPUT') return;
+  paint(box);
+  const read = box.checked;
+  queue = queue.then(() => save(box, read));
 });
 """
 
