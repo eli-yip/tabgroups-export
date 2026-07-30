@@ -162,6 +162,10 @@ const paint = (box) => {
   box.closest('li').classList.toggle('read', box.checked);
   tally(box.closest('details'));
 };
+const reason = async (r) => {
+  const body = (await r.text()).slice(0, 200);
+  try { return JSON.parse(body).detail || body; } catch { return body || r.status; }
+};
 document.addEventListener('change', async (e) => {
   const box = e.target;
   if (box.tagName !== 'INPUT') return;
@@ -176,7 +180,7 @@ document.addEventListener('change', async (e) => {
         url: box.dataset.url, read: box.checked,
       }),
     });
-    if (!r.ok) throw new Error((await r.text()).slice(0, 200));
+    if (!r.ok) throw new Error(await reason(r));
     status.textContent = '';
   } catch (err) {
     box.checked = !box.checked;
