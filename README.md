@@ -78,6 +78,10 @@ uv run tabgroups serve tabgroups/tabgroups.json       # http://127.0.0.1:8889
 uv run tabgroups serve tabgroups/tabgroups.json -p 9000
 ```
 
+Groups fold, and every entry has a checkbox that saves back into the JSON as you
+tick it — so it doubles as a reading list you can work through over several
+sittings. The Markdown render shows the same state as `- [x]` / `- [ ]`.
+
 Listens on localhost only, and re-reads the JSON on every request — edit the
 file, reload the page.
 

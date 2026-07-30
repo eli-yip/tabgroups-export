@@ -77,6 +77,9 @@ uv run tabgroups serve tabgroups/tabgroups.json       # http://127.0.0.1:8889
 uv run tabgroups serve tabgroups/tabgroups.json -p 9000
 ```
 
+分组可以折叠，每个条目前的勾选框会在你打勾时写回 JSON——于是它也是一份可以分几次
+读完的清单。Markdown 渲染用 `- [x]` / `- [ ]` 呈现同样的状态。
+
 只监听本机，且每次请求都重新读一遍 JSON——改完文件刷新页面即可。
 
 ## 按主题分类（LLM）
