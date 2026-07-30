@@ -135,30 +135,87 @@ def render_md(d: Document) -> str:
     return "\n".join(out)
 
 
+_HTML_CSS = (
+    "body{font:14px/1.5 -apple-system,system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem}"
+    "h1{font-size:1.4rem}"
+    "summary{margin-top:1.6rem;font-size:1.05rem;font-weight:600;cursor:pointer;"
+    "border-bottom:1px solid #ddd;padding-bottom:.3rem}"
+    ".chip{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:.4em;vertical-align:middle}"
+    "ul{list-style:none;padding-left:1.2rem}li{margin:.15rem 0}"
+    "input{margin-right:.5em;vertical-align:middle}"
+    "a{text-decoration:none;color:#1a56db}a:hover{text-decoration:underline}"
+    "li.read a{color:#9aa0a6;text-decoration:line-through}"
+    ".count{color:#888;font-weight:normal;font-size:.85em}"
+    "#status{position:fixed;right:1rem;bottom:1rem;background:#fdecea;color:#a50e0e;"
+    "border-radius:4px;padding:.4rem .6rem;font-size:.85em}#status:empty{display:none}"
+)
+
+# Toggling a checkbox POSTs to `read` (relative, so it follows wherever the page
+# is served from) and is rolled back if the write fails — which is what happens
+# in a standalone .html file, where nothing is listening.
+_HTML_JS = """
+const tally = (d) => {
+  const boxes = [...d.querySelectorAll('input')];
+  d.querySelector('.done').textContent = boxes.filter(b => b.checked).length;
+};
+const paint = (box) => {
+  box.closest('li').classList.toggle('read', box.checked);
+  tally(box.closest('details'));
+};
+document.addEventListener('change', async (e) => {
+  const box = e.target;
+  if (box.tagName !== 'INPUT') return;
+  paint(box);
+  const status = document.getElementById('status');
+  try {
+    const r = await fetch('read', {
+      method: 'POST',
+      headers: {'content-type': 'application/json'},
+      body: JSON.stringify({
+        group: +box.dataset.g, tab: +box.dataset.t,
+        url: box.dataset.url, read: box.checked,
+      }),
+    });
+    if (!r.ok) throw new Error((await r.text()).slice(0, 200));
+    status.textContent = '';
+  } catch (err) {
+    box.checked = !box.checked;
+    paint(box);
+    status.textContent = 'not saved — ' + err.message;
+  }
+});
+"""
+
+
 def render_html(d: Document) -> str:
     parts = [
         "<!DOCTYPE html><html><head><meta charset='utf-8'>",
-        f"<title>{_title(d)}</title><style>",
-        "body{font:14px/1.5 -apple-system,system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem}",
-        "h1{font-size:1.4rem}h2{margin-top:1.6rem;font-size:1.05rem;border-bottom:1px solid #ddd;padding-bottom:.3rem}",
-        ".chip{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:.4em;vertical-align:middle}",
-        "ul{padding-left:1.2rem}a{text-decoration:none;color:#1a56db}a:hover{text-decoration:underline}",
-        ".count{color:#888;font-weight:normal;font-size:.85em}</style></head><body>",
+        "<meta name='viewport' content='width=device-width,initial-scale=1'>",
+        f"<title>{_title(d)}</title><style>{_HTML_CSS}</style></head><body>",
         f"<h1>{_title(d)} — {_counts(d)}</h1>",
     ]
     for i, g in enumerate(d["groups"], 1):
         name = html.escape(g["name"] or "(untitled)")
         col = _CSS_COLOR.get(g["color"], "#9aa0a6")
+        tabs = g["tabs"]
+        done = sum(1 for t in tabs if t.get("read"))
         parts.append(
-            f"<h2><span class='chip' style='background:{col}'></span>{i}. {name} "
-            f"<span class='count'>[{g['color']}] · {len(g['tabs'])}</span></h2><ul>"
+            f"<details open><summary><span class='chip' style='background:{col}'></span>"
+            f"{i}. {name} <span class='count'>[{g['color']}] · "
+            f"<span class='done'>{done}</span>/{len(tabs)} read</span></summary><ul>"
         )
-        for t in g["tabs"]:
+        for j, t in enumerate(tabs):
             title = html.escape(t["title"] or t["url"])
             url = html.escape(t["url"], quote=True)
-            parts.append(f"<li><a href='{url}'>{title}</a></li>")
-        parts.append("</ul>")
-    parts.append("</body></html>")
+            read = " checked" if t.get("read") else ""
+            parts.append(
+                f"<li class='{'read' if read else ''}'>"
+                f"<input type='checkbox'{read} data-g='{i - 1}' data-t='{j}' "
+                f"data-url='{url}'>"
+                f"<a href='{url}' target='_blank' rel='noopener'>{title}</a></li>"
+            )
+        parts.append("</ul></details>")
+    parts.append(f"<div id='status'></div><script>{_HTML_JS}</script></body></html>")
     return "".join(parts)
 
 
@@ -214,30 +271,32 @@ def render_to(d: Document, fmt: Format, fh: IO[str]) -> None:
             raise ValueError(f"{fmt} is not a single-stream format")
 
 
-def write_all_formats(d: Document, out_dir: Path, stem: str) -> None:
-    """Write `d` as `<stem>.md/.json/.html/.csv` into out_dir (created if needed).
+def _render_onto(d: Document, fmt: Format, dest: Path) -> None:
+    """Render `d` to a freshly created sibling temp file and rename it over
+    `dest`, so `dest` is either its old contents or a complete new render, never
+    a truncated one."""
+    with tempfile.NamedTemporaryFile(
+        mode="w",
+        encoding="utf-8",
+        newline="",
+        dir=dest.parent,
+        prefix=f".{dest.name}.",
+        delete=False,
+    ) as fh:
+        tmp = Path(fh.name)
+        try:
+            render_to(d, fmt, fh)
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
+    tmp.replace(dest)
 
-    Each file is rendered to a freshly created sibling temp file and renamed
-    over its destination, so a destination is either its old contents or a
-    complete new render, never a truncated one."""
+
+def write_all_formats(d: Document, out_dir: Path, stem: str) -> None:
+    """Write `d` as `<stem>.md/.json/.html/.csv` into out_dir (created if needed)."""
     out_dir.mkdir(parents=True, exist_ok=True)
     for fmt in _FILE_FORMATS:
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            newline="",
-            dir=out_dir,
-            prefix=f".{stem}.",
-            suffix=f".{fmt.value}",
-            delete=False,
-        ) as fh:
-            tmp = Path(fh.name)
-            try:
-                render_to(d, fmt, fh)
-            except BaseException:
-                tmp.unlink(missing_ok=True)
-                raise
-        tmp.replace(out_dir / f"{stem}.{fmt.value}")
+        _render_onto(d, fmt, out_dir / f"{stem}.{fmt.value}")
 
 
 def emit(d: Document, fmt: Format, out_dir: Path, stem: str, err: Console) -> None:
@@ -274,6 +333,20 @@ def load_document(path: Path) -> Document:
                 f"  {'.'.join(map(str, detail['loc'])) or '(root)'}: {detail['msg']}"
             )
         raise typer.Exit(1) from e
+
+
+def save_document(path: Path, d: Document) -> None:
+    """Write `d` back over the JSON file it came from."""
+    _render_onto(d, Format.json, path)
+
+
+def migrate_read(d: Document) -> int:
+    """Give every tab an explicit `read` flag, unread by default, and return how
+    many were missing — documents exported before `read` existed have none."""
+    missing = [t for g in d["groups"] for t in g["tabs"] if "read" not in t]
+    for t in missing:
+        t["read"] = False
+    return len(missing)
 
 
 def render_json(
