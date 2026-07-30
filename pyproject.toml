@@ -1,6 +1,6 @@
 [project]
 name = "tabgroups"
-version = "0.1.0"
+version = "0.2.0"
 description = "Read a Chromium browser's tab groups from its on-disk session file, then export or LLM-classify them"
 readme = "README.md"
 license = "MIT"
