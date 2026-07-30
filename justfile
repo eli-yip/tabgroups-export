@@ -30,3 +30,6 @@ switch:
       git fetch -p; \
       git branch -D {{ current_branch }}; \
     fi
+
+install:
+    uv tool install --force -e .
