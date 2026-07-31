@@ -78,10 +78,11 @@ uv run tabgroups merge old/tabgroups.json classified/classified.json
 uv run tabgroups merge exports/*.json --out-dir merged --force
 ```
 
-Writes `merged.md/json/html/csv` into the current directory. Groups keep their order, a duplicate group name
-gets a `~2` suffix instead of being folded together, and the ungrouped tabs from
-every input land in one untitled group. If a `merged.*` file is already there it
-writes `merged-a1b2c3.*` and says so; `--force` overwrites instead.
+Writes `merged.json` into the current directory — run `tabgroups render` on it
+for the other formats. Groups keep their order, a duplicate group name gets a
+`~2` suffix instead of being folded together, and the ungrouped tabs from every
+input land in one untitled group. If `merged.json` is already there it writes
+`merged-a1b2c3.json` and says so; `--force` overwrites instead.
 
 ## Browse it locally
 
