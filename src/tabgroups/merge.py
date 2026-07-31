@@ -80,9 +80,7 @@ def merge(
             help="Export JSONs written by `export` or `classify apply`.",
         ),
     ],
-    out_dir: Annotated[Path, typer.Option(help="Output directory.")] = Path(
-        "tabgroups"
-    ),
+    out_dir: Annotated[Path, typer.Option(help="Output directory.")] = Path("."),
     force: Annotated[
         bool,
         typer.Option("--force", help="Overwrite an existing merged.* render."),

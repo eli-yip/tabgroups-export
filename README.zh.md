@@ -73,11 +73,11 @@ uv run tabgroups render tabgroups/tabgroups.json --format md > tabs.md
 ## 合并多份导出
 
 ```bash
-uv run tabgroups merge old/tabgroups.json classified/classified.json --out-dir merged
+uv run tabgroups merge old/tabgroups.json classified/classified.json
 uv run tabgroups merge exports/*.json --out-dir merged --force
 ```
 
-输出 `merged.md/json/html/csv`。分组保持原顺序，重名分组会加 `~2` 后缀而不是被合到
+在当前目录输出 `merged.md/json/html/csv`。分组保持原顺序，重名分组会加 `~2` 后缀而不是被合到
 一起，各份导出里未分组的标签页则汇进同一个无名分组。若目标目录已有 `merged.*`，
 会改写成 `merged-a1b2c3.*` 并提示；加 `--force` 则直接覆盖。
 

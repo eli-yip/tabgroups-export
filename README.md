@@ -74,11 +74,11 @@ Works on `classify` output too.
 ## Merge several exports
 
 ```bash
-uv run tabgroups merge old/tabgroups.json classified/classified.json --out-dir merged
+uv run tabgroups merge old/tabgroups.json classified/classified.json
 uv run tabgroups merge exports/*.json --out-dir merged --force
 ```
 
-Writes `merged.md/json/html/csv`. Groups keep their order, a duplicate group name
+Writes `merged.md/json/html/csv` into the current directory. Groups keep their order, a duplicate group name
 gets a `~2` suffix instead of being folded together, and the ungrouped tabs from
 every input land in one untitled group. If a `merged.*` file is already there it
 writes `merged-a1b2c3.*` and says so; `--force` overwrites instead.
