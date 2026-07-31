@@ -52,9 +52,7 @@ uv run tabgroups render tabgroups/tabgroups.json --format md > tabs.md
 
 ## 合并多份导出
 
-把给定的多份导出合并成一份 `merged.json`。各个分组保持原有的顺序，重名的分组会
-自动加上后缀以示区分，未分组的标签页则汇总进同一个无名分组。已经存在的
-`merged.json` 不会被覆盖，合并结果改用新的文件名写入。
+把给定的多份导出合并成一份 `merged.json`。
 
 ```bash
 uv run tabgroups merge old/tabgroups.json classified/classified.json
@@ -68,8 +66,7 @@ uv run tabgroups merge exports/*.json --out-dir merged --force
 
 ## 在浏览器里看
 
-把导出的 JSON 渲染成网页，分组可以折叠，每个条目前的勾选框记录已读状态并写回
-JSON。服务只监听本机。
+把导出的 JSON 渲染成网页。
 
 ```bash
 uv run tabgroups serve tabgroups/tabgroups.json
@@ -83,8 +80,7 @@ uv run tabgroups serve tabgroups/tabgroups.json -p 9000
 ## 按主题分类
 
 用 LLM 把导出按主题重新归类。分类分成 `discover` 和 `apply` 两步，中间那份
-`topics.toml` 可以手工增删主题、细化描述，分类标准始终由你掌控。模型结果会被
-缓存，改完主题或新增几个标签后再跑，只会对变化的部分调用 LLM。
+`topics.toml` 可以手工增删主题、细化描述。
 
 ```bash
 uv run tabgroups classify discover tabgroups/tabgroups.json -o topics.toml
@@ -111,13 +107,6 @@ base_url = "https://api.openai.com/v1"
 api_key  = "sk-..."
 model    = "gpt-4o-mini"
 ```
-
-## 平台
-
-支持 macOS、Linux、Windows，主要在 macOS 上测试。
-
-导出完全在本地完成，`classify` 会把标签的标题和域名发送到你配置的接口。导出的
-文件包含你真实的浏览历史。
 
 ## 相关项目
 

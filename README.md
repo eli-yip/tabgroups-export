@@ -54,10 +54,7 @@ uv run tabgroups render tabgroups/tabgroups.json --format md > tabs.md
 
 ## Merge several exports
 
-Combines the given exports into a single `merged.json`. Groups keep their
-original order, a duplicate group name gets a suffix so the two stay apart, and
-ungrouped tabs end up in one untitled group. An existing `merged.json` is not
-overwritten; the merge is written under a new name instead.
+Combines the given exports into a single `merged.json`.
 
 ```bash
 uv run tabgroups merge old/tabgroups.json classified/classified.json
@@ -71,9 +68,7 @@ uv run tabgroups merge exports/*.json --out-dir merged --force
 
 ## Browse it locally
 
-Renders an exported JSON as a web page. Groups fold, and the checkbox on each
-entry records what you have read and saves it back into the JSON. The server
-listens on localhost only.
+Renders an exported JSON as a web page.
 
 ```bash
 uv run tabgroups serve tabgroups/tabgroups.json
@@ -87,9 +82,7 @@ uv run tabgroups serve tabgroups/tabgroups.json -p 9000
 ## Classify by topic
 
 Re-groups an export by topic with an LLM. Classification runs in two steps,
-`discover` then `apply`, and the `topics.toml` in between is yours to edit, so
-the taxonomy stays under your control. Model results are cached, so a re-run
-after editing topics or adding a few tabs only calls the LLM for what changed.
+`discover` then `apply`, and the `topics.toml` in between is yours to edit.
 
 ```bash
 uv run tabgroups classify discover tabgroups/tabgroups.json -o topics.toml
@@ -117,14 +110,6 @@ base_url = "https://api.openai.com/v1"
 api_key  = "sk-..."
 model    = "gpt-4o-mini"
 ```
-
-## Platforms
-
-Works on macOS, Linux, and Windows; primarily tested on macOS.
-
-Export runs entirely on your machine. `classify` sends each tab's title and
-domain to the endpoint you configure. Exported files contain your real browsing
-history.
 
 ## Related
 
