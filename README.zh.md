@@ -77,10 +77,17 @@ uv run tabgroups merge old/tabgroups.json classified/classified.json
 uv run tabgroups merge exports/*.json --out-dir merged --force
 ```
 
-在当前目录输出 `merged.json`——其余格式交给 `tabgroups render`。分组保持原顺序，
-重名分组会加 `~2` 后缀而不是被合到一起，各份导出里未分组的标签页则汇进同一个无名
-分组。若目标目录已有 `merged.json`，会改写成 `merged-a1b2c3.json` 并提示；
-加 `--force` 则直接覆盖。
+把给定的多份导出合并成一份 `merged.json`。各个分组保持原有的顺序，重名的分组会
+自动加上后缀以示区分，各份导出里未分组的标签页则汇总进同一个无名分组。合并结果
+同样可以交给 `tabgroups render` 生成其余格式。
+
+默认不会覆盖已经存在的 `merged.json`，而是换一个文件名写入。确实想覆盖时，加上
+`--force`。
+
+| 参数 | 默认值 | 说明 |
+|------|--------|------|
+| `--out-dir` | 当前目录 | 输出目录 |
+| `--force` | 关 | 覆盖已存在的 `merged.json` |
 
 ## 在浏览器里看
 

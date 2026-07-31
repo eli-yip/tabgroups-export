@@ -78,11 +78,18 @@ uv run tabgroups merge old/tabgroups.json classified/classified.json
 uv run tabgroups merge exports/*.json --out-dir merged --force
 ```
 
-Writes `merged.json` into the current directory — run `tabgroups render` on it
-for the other formats. Groups keep their order, a duplicate group name gets a
-`~2` suffix instead of being folded together, and the ungrouped tabs from every
-input land in one untitled group. If `merged.json` is already there it writes
-`merged-a1b2c3.json` and says so; `--force` overwrites instead.
+Combines the given exports into a single `merged.json`. Groups keep their
+original order, a duplicate group name gets a suffix so the two stay apart, and
+the ungrouped tabs from every input end up in one untitled group. Feed the
+result to `tabgroups render` for the other formats.
+
+An existing `merged.json` is never overwritten by default; the merge is written
+under a new name instead. Pass `--force` when you do want to replace it.
+
+| flag | default | description |
+|------|---------|-------------|
+| `--out-dir` | current directory | output folder |
+| `--force` | off | overwrite an existing `merged.json` |
 
 ## Browse it locally
 
