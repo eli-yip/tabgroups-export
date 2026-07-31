@@ -29,15 +29,6 @@ err = Console(stderr=True)
 STEM = "merged"
 
 
-def collect(paths: list[Path]) -> list[Path]:
-    """Expand each directory into the `*.json` files directly inside it; take
-    files as given."""
-    out: list[Path] = []
-    for p in paths:
-        out.extend(sorted(p.glob("*.json")) if p.is_dir() else [p])
-    return out
-
-
 def merge_documents(docs: list[Document]) -> Document:
     """Concatenate `docs` into one document, renaming duplicate group names and
     pooling every untitled group into one."""
@@ -81,11 +72,12 @@ def _free_stem(out_dir: Path, force: bool) -> str:
 
 
 def merge(
-    paths: Annotated[
+    json_files: Annotated[
         list[Path],
         typer.Argument(
             exists=True,
-            help="Export JSONs to merge, or directories holding them.",
+            dir_okay=False,
+            help="Export JSONs written by `export` or `classify apply`.",
         ),
     ],
     out_dir: Annotated[Path, typer.Option(help="Output directory.")] = Path(
@@ -101,14 +93,10 @@ def merge(
     Groups keep their order; a duplicate group name gets a `~2` suffix, and
     ungrouped tabs from every input end up in one untitled group.
     """
-    files = collect(paths)
-    if not files:
-        err.print("[red]error:[/] no .json files in the given paths")
-        raise typer.Exit(1)
-    d = merge_documents([load_document(f) for f in files])
+    d = merge_documents([load_document(f) for f in json_files])
     stem = _free_stem(out_dir, force)
     write_all_formats(d, out_dir, stem)
     err.print(
-        f"[green]merged[/] {len(files)} files → {_counts(d)}; "
+        f"[green]merged[/] {len(json_files)} files → {_counts(d)}; "
         f"wrote {stem}.md/json/html/csv into [bold]{out_dir}/[/]"
     )

@@ -74,9 +74,8 @@ Works on `classify` output too.
 ## Merge several exports
 
 ```bash
-# files, folders, or both
-uv run tabgroups merge old/tabgroups.json classified --out-dir merged
-uv run tabgroups merge exports/ --out-dir merged --force
+uv run tabgroups merge old/tabgroups.json classified/classified.json --out-dir merged
+uv run tabgroups merge exports/*.json --out-dir merged --force
 ```
 
 Writes `merged.md/json/html/csv`. Groups keep their order, a duplicate group name
