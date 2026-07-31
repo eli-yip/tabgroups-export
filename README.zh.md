@@ -70,6 +70,18 @@ uv run tabgroups render tabgroups/tabgroups.json --format md > tabs.md
 `--format` 与导出相同，另有 `--out-dir`（默认为 JSON 所在目录）。`classify`
 的输出同样可以喂给它。
 
+## 合并多份导出
+
+```bash
+# 文件、目录都行，也可以混着给
+uv run tabgroups merge old/tabgroups.json classified --out-dir merged
+uv run tabgroups merge exports/ --out-dir merged --force
+```
+
+输出 `merged.md/json/html/csv`。分组保持原顺序，重名分组会加 `~2` 后缀而不是被合到
+一起，各份导出里未分组的标签页则汇进同一个无名分组。若目标目录已有 `merged.*`，
+会改写成 `merged-a1b2c3.*` 并提示；加 `--force` 则直接覆盖。
+
 ## 在浏览器里看
 
 ```bash

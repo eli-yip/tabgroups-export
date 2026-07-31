@@ -71,6 +71,19 @@ uv run tabgroups render tabgroups/tabgroups.json --format md > tabs.md
 Takes the same `--format`, plus `--out-dir` (defaults to the JSON's own folder).
 Works on `classify` output too.
 
+## Merge several exports
+
+```bash
+# files, folders, or both
+uv run tabgroups merge old/tabgroups.json classified --out-dir merged
+uv run tabgroups merge exports/ --out-dir merged --force
+```
+
+Writes `merged.md/json/html/csv`. Groups keep their order, a duplicate group name
+gets a `~2` suffix instead of being folded together, and the ungrouped tabs from
+every input land in one untitled group. If a `merged.*` file is already there it
+writes `merged-a1b2c3.*` and says so; `--force` overwrites instead.
+
 ## Browse it locally
 
 ```bash
